@@ -57,7 +57,7 @@ blade = blade.cut(lead)
 cq.exporters.export(blade, f"{OUT}/_blade_tmp.stl", tolerance=0.02, angularTolerance=0.1)
 
 # union with Trossen's mount (trimmed to the stock finger's 29 x 14 envelope)
-BLANK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "trossen", "Finger_Blank.stl")
+BLANK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "trossen", "Finger_Blank.stl")
 if not os.path.exists(BLANK):  # Trossen's official finger-carriage CAD (not redistributed here)
     import io, urllib.request, zipfile
     url = ("https://docs.trossenrobotics.com/interbotix_xsarms_docs/_downloads/"
