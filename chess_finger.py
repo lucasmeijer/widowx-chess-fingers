@@ -63,7 +63,7 @@ if not os.path.exists(BLANK):  # Trossen's official finger-carriage CAD (not red
     url = ("https://docs.trossenrobotics.com/interbotix_xsarms_docs/_downloads/"
            "81582976062dad4ddbeb35d2dd7c13d0/Finger_Carriage.zip")
     os.makedirs(os.path.dirname(BLANK), exist_ok=True)
-    with zipfile.ZipFile(io.BytesIO(urllib.request.urlopen(url).read())) as z:
+    with zipfile.ZipFile(io.BytesIO(urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})).read())) as z:
         open(BLANK, "wb").write(z.read("Finger_Blank.stl"))
 mount = trimesh.load(BLANK)
 env = trimesh.creation.box(bounds=[[-20, -2, -14.5], [6, 13, 14.5]])
