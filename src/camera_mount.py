@@ -4,7 +4,7 @@ Frame = the arm's gripper_link (mm): +x towards the fingertips, +y closing axis,
 Two parts: `camera_mount` (camera bracket + cable guide + upper clamp) and `camera_mount_strap`, which together wrap
 all the way round the gripper servo (XL430, 28.5 x 46.5 mm section). Hold it either way or both:
 - 4 x M2.5 x 6 self-tapping into the holes on the servo's top face (16 x 12 mm, 4 mm deep),
-- 4 x M3 x 20 + nuts through the clamp ears and the strap.
+- 4 x M3 x 16 + nuts through the clamp ears and the strap.
 The camera is mounted upside down (USB-C towards +y) with 2 x M3 x 6, 45 mm apart. Windows in both clamp walls leave
 the servo's cable sockets free.
 """
@@ -14,14 +14,14 @@ import cadquery as cq
 OUT = sys.argv[1] if len(sys.argv) > 1 else "."
 HW, ZT, ZB = 14.25 + 0.2, 35.25, -11.25 - 0.2            # servo half width, top face, bottom (with clearance)
 X0, X1 = 5.0, 36.0                                       # clamp length; the gripper's front plate starts past x = 36
-WALL, TOP_T = 5.0, 6.0
+WALL, TOP_T = 3.0, 4.0
 OW = HW + WALL                                           # outer half width of the clamp
-EAR, EAR_T, STRAP_T = 11.0, 7.0, 7.0
+EAR, EAR_T, STRAP_T = 10.0, 5.0, 4.0
 HOLES = [(x, y) for x in (14.0, 26.0) for y in (-8.0, 8.0)]          # servo top face
-CLAMP = [(x, s * (HW + WALL + 5.0)) for x in (12.0, 29.0) for s in (-1, 1)]
+CLAMP = [(x, s * (HW + WALL + 5.0)) for x in (11.0, 30.0) for s in (-1, 1)]
 TILT, FRONT = 27.0, (25.0, 27.5, 65.0)                   # camera pitch down; centre of the camera's front face
 D, H = 20.05, 23.0                                       # camera depth, height
-SEAT, PLATE_T, PLATE_W, PLATE_H = 3.5, 9.0, 62.0, 21.0   # M3 x 6 -> 2.5 mm into the camera (max 3); plate thickness
+SEAT, PLATE_T, PLATE_W, PLATE_H = 3.5, 7.0, 58.0, 21.0   # M3 x 6 -> 2.5 mm into the camera (max 3); plate thickness
 
 
 def box(x0, x1, y0, y1, z0, z1):
@@ -52,12 +52,14 @@ y = FRONT[1]
 top = box(X0, X1, -OW, OW, ZB, ZT + TOP_T).cut(box(X0 - 1, X1 + 1, -HW, HW, ZB - 1, ZT))
 for s in (-1, 1):
     a, b = sorted((s * (OW - 1), s * (OW + EAR)))
-    top = top.union(box(X0, X1, a, b, ZB, ZB + EAR_T))
+    for cx in (11.0, 30.0):
+        top = top.union(box(cx - 4.5, cx + 4.5, a, b, ZB, ZB + EAR_T))
 
 # --- camera bracket: a thick plate behind the camera on a solid wedge as wide as the plate ---
 plate = prism([at(D, PLATE_H / 2), at(D + PLATE_T, PLATE_H / 2), at(D + PLATE_T, -PLATE_H / 2), at(D, -PLATE_H / 2)],
               y - PLATE_W / 2, y + PLATE_W / 2)
 z0 = ZT + TOP_T - 1.0
+
 foot = [cq.Vector(*p) for p in ((X0, -OW, z0), (28, -OW, z0), (28, OW, z0), (X0, OW, z0))]
 def back(up, yy):
     x, z = at(D + PLATE_T - 1.0, up)
@@ -70,25 +72,28 @@ wedge = cq.Workplane().add(cq.Solid.makeLoft([cq.Wire.makePolygon(foot, close=Tr
                                               cq.Wire.makePolygon(head, close=True)], ruled=True))
 top = top.union(wedge).union(plate)
 
-# --- cable guide: the stiff USB-C cable leaves the socket, makes one loose loop and is tied down here ---
-GUIDE, GUIDE_DIR = (4.0, 39.0, 40.0), (-0.451, -0.739, 0.500)
-gd = cq.Vector(*GUIDE_DIR).normalized()
-gup = (cq.Vector(0, 0, 1) - gd * gd.z).normalized()
-gp = cq.Plane(origin=GUIDE, xDir=gd, normal=gup)
+# --- cable guide: the stiff USB-C cable leaves the socket sideways, makes one 90-degree bend and is tied down here,
+# heading straight back towards the elbow (-x). The guide sits on a stalk from the end of the camera plate.
+PLUG_END, BEND = 93.5, 24.0                              # where the plug's stiff part ends (y), radius of the bend
+CABLE = (11.0, 72.0)                                     # x, z of the socket
+GUIDE = (CABLE[0] - BEND, PLUG_END + BEND, CABLE[1])     # the cable's centre in the guide
 gx, gy, gz = GUIDE
-strut = cq.Workplane("XY").workplane(offset=gz - 12).polyline(
-    [(X0, OW - 3), (30, OW - 3), (gx + 9, gy + 3), (gx - 7, gy + 3)]).close().extrude(9)
-block = cq.Workplane(gp).workplane(offset=-8).rect(16, 15).extrude(12)
-top = top.union(strut).union(block)
+yp = y + PLATE_W / 2 - 1.0
+root = [cq.Vector(x, yp, z) for x, z in (at(D + .5, -8), at(D + PLATE_T, -8), at(D + PLATE_T, 8), at(D + .5, 8))]
+tip = [cq.Vector(x, gy - 4.0, z) for x, z in ((gx + 6, gz - 12), (gx - 6, gz - 12), (gx - 6, gz - 3), (gx + 6, gz - 3))]
+stalk = cq.Workplane().add(cq.Solid.makeLoft([cq.Wire.makePolygon(root, close=True),
+                                              cq.Wire.makePolygon(tip, close=True)], ruled=True))
+block = box(gx - 6, gx + 6, gy - 5.5, gy + 5.5, gz - 12, gz + 2)
+top = top.union(stalk).union(block)
 
 # --- cuts (after all unions, so nothing fills them in again) ---
 top = top.cut(box(X0 - 8, X1, -HW, HW, ZB, ZT))                                   # the servo itself
 top = top.cut(box(X0 - 8, 15.0, -OW - 1, -HW + .1, 2.0, 26.0))                    # windows for the servo cables
 top = top.cut(box(X0 - 8, 15.0, HW - .1, OW + .1, 2.0, 26.0))
 top = top.cut(prism([at(-2, H / 2 + .3), at(D, H / 2 + .3), at(D, -H / 2 - .3), at(-2, -H / 2 - .3)], y - 51, y + 51))
-top = top.cut(cq.Workplane(gp).workplane(offset=-3.2).rect(24, 6.5).extrude(12))  # cable groove
+top = top.cut(box(gx - 8, gx + 8, gy - 3.25, gy + 3.25, gz - 3.2, gz + 10))       # cable groove, along x
 for side in (-1, 1):
-    top = top.cut(cq.Workplane(gp).workplane(offset=-14).center(0, side * 4.8).rect(4, 2).extrude(28))   # zip tie
+    top = top.cut(box(gx - 2, gx + 2, gy + side * 4.0 - .9, gy + side * 4.0 + .9, gz - 20, gz + 10))      # zip tie
 for off in (-22.5, 22.5):                                # camera screws, heads sunk from behind
     x, z = at(D, 0)
     top = top.cut(cyl(1.7, 30, (x + 8 * d[0], y + off, z + 8 * d[2]), (-d[0], 0, -d[2])))
@@ -97,7 +102,15 @@ for hx, hy in HOLES:                                     # servo screws: 3 mm un
     top = top.cut(cyl(1.4, 10, (hx, hy, ZT - 2), (0, 0, 1)))
     top = top.cut(cyl(2.7, 60, (hx, hy, ZT + 3), (0, 0, 1)))
 
-strap = box(X0, X1, -OW - EAR, OW + EAR, ZB - STRAP_T, ZB - 0.4)
+# weight: windows through the wedge (leaving a middle web) and through the camera plate between its screws
+from_side = [(9.0, 43.5), (19.5, 43.5), (7.5, 55.0)]
+for a, b in ((-20.0, y - 18.0), (y - 14.0, y + 14.0)):
+    top = top.cut(prism(from_side, a, b))
+top = top.cut(prism([at(D - 1, 5.5), at(D + PLATE_T + 1, 5.5), at(D + PLATE_T + 1, -5.5), at(D - 1, -5.5)], y - 14, y + 14))
+strap = box(X0, X1, -OW, OW, ZB - STRAP_T, ZB - 0.4)
+for cx in (11.0, 30.0):
+    strap = strap.union(box(cx - 4.5, cx + 4.5, -OW - EAR, OW + EAR, ZB - STRAP_T, ZB - 0.4))
+strap = strap.cut(box(16.0, 25.0, -OW + 6, OW - 6, ZB - 20, ZB))
 for cx, cy in CLAMP:
     hole = cyl(1.7, 40, (cx, cy, ZB - 20), (0, 0, 1))
     top, strap = top.cut(hole), strap.cut(hole)
