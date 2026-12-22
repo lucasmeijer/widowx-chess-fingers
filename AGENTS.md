@@ -19,14 +19,14 @@ regenerate anything. The README's quick start has the fallbacks.
 1. `python src/chess_finger.py stl`, `python src/lip_finger.py stl`, `python src/camera_mount.py stl`.
    Deps: `cadquery trimesh manifold3d numpy`. The first run downloads Trossen's CAD into `trossen/` (gitignored).
 2. `cd src && python make_plate.py` → `print_plate_plain.3mf`: all parts placed in print orientation, no settings.
-3. Flatten Bambu's H2D 0.4 machine, 0.16 mm process and two PLA Basic filament presets (Orca's CLI can't resolve
-   `inherits`/`include`; colours in the filament files; `wipe_tower_x` 40, `wipe_tower_y` 230), then
-   `orca-slicer --load-settings "m.json;p.json" --load-filaments "f1.json;f2.json" --arrange 0 --export-3mf plate.3mf`.
+3. With **Bambu Studio's own** CLI and H2D presets (a project written by OrcaSlicer fails in Bambu Studio): flatten
+   the H2D 0.4 machine, 0.16 mm Standard process and two PLA Basic filament presets, following `inherits` and `include`
+   (`filament_colour` in the filament files; `wipe_tower_x` 40,40 and `wipe_tower_y` 230,230 in the process), then
+   `bambu-studio --load-settings "m.json;p.json" --load-filaments "f1.json;f2.json" --arrange 0 --export-3mf plate.3mf`.
 4. Unzip, run `python src/bambu_settings.py <dir>` (part names, tip band → filament 2, per-object settings, textured
-   plate), zip back as `print_plate.3mf`. **Keep `Metadata/project_settings.config`**: without it Orca moves objects and
-   reports G-code conflicts.
-5. Verify: `orca-slicer --arrange 0 --slice 0 print_plate.3mf` → "Success", 581 layers, ~6 h 20 min, ~145 g, support only
-   on the two camera-mount parts.
+   plate, nozzle stats), zip back as `print_plate.3mf`. Keep `Metadata/project_settings.config`.
+5. Verify **with the file alone**: `bambu-studio --slice 0 print_plate.3mf` → "Success", two filaments used (about 137 g
+   and 8 g), prime tower present, 581 layers, ~6 h 50 min, support only on the two camera-mount parts, no warnings.
 
 ## Sanity checks after any geometry change
 - All three STLs watertight. The body + band volumes sum to the one-piece volume.

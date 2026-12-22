@@ -5,36 +5,22 @@ for the Intel RealSense D415.
 
 <img src="images/plate.png" width="360" align="right">
 
-## Printing it (Bambu H2D, 0.4 nozzle, about 6 h 20 min, 145 g)
+## Printing it: all you need to do
 
-Download **[`print_plate.3mf`](print_plate.3mf)** and open it in Bambu Studio. **One plate has everything:**
+**Printer:** Bambu Lab H2D, 0.4 nozzles. **About 7 hours, 145 g.**
 
-| parts | count |
-|---|---|
-| V-groove fingers | 4 (2 + 2 spares) |
-| lip fingers (stand upright) | 4 (2 + 2 spares) |
-| camera mount | 1 |
-| camera mount clamp (only needed if the mount's screws don't work out) | 1 |
+1. Download **[`print_plate.3mf`](https://github.com/lucasmeijer/widowx-chess-fingers/raw/main/print_plate.3mf)** and
+   open it in Bambu Studio (2.9 or newer). Everything is already set up, including the H2D, the textured PEI plate and
+   all print settings.
+2. Load **two colours of PLA Basic**: filament 1 any dark colour, filament 2 any bright one (only the fingertips, 9 g).
+3. Slice and print. Leave the front door or top cover open (normal for PLA on the H2D).
+4. Snap off the brims and the few supports under the two camera-mount parts. **Nothing else to do.** Please don't
+   drill, glue or sand anything; just hand over all the parts.
 
-- **Filament:** two spools of **PLA Basic**: any dark colour as filament 1, a bright one as filament 2 (only the
-  fingertips, about 9 g). The file says black and orange.
-- **Build plate:** textured PEI (already selected). PLA on the H2D: leave the front door or top cover open, as Bambu
-  advises.
-- **Check before printing:** H2D 0.4 nozzle, 0.16 mm layers, textured plate, two colours. Supports should appear only
-  under the camera mount and clamp, and there should be a brim everywhere. If Bambu Studio only imports the geometry and
-  drops the settings, say so before printing; don't print it with default settings.
-- **After printing:** remove brims and supports. If an M2 bolt is tight in a finger hole, run a 2.4 mm drill through.
+You'll get 4 + 4 fingers (two designs, each with spares), a camera mount and its clamp. The four tall thin fingers
+standing upright are meant to be like that.
 
-> Sliced without errors with OrcaSlicer 2.5.4 and Bambu's H2D PLA Basic profiles. Not yet opened in Bambu Studio, and
-> the camera mount, clamp and lip fingers have never been printed or test-fitted.
-
-## Hardware needed
-| for | screws |
-|---|---|
-| fingers to gripper | the stock M2×14 bolts |
-| mount to the gripper servo | 4 × M2.5 self-tapping, 6 mm (holes in the servo are 4 mm deep) |
-| clamp to mount (optional) | 4 × M3 × 16 + nuts |
-| camera to mount | 2 × M3 × 6 (max 3 mm into the camera), 1 × ¼"-20 × 3/8" from below (don't go longer) |
+> The file was built and sliced with Bambu Studio 2.9.2 without errors. These parts have not been printed before.
 
 ## V-groove fingers: Design
 
@@ -81,6 +67,14 @@ Software after mounting:
 - Hold detection: a pawn head (Ø17) closes at a ~14 mm face gap, a pawn neck (Ø11) at only ~5.6 mm
   (the V-groove lets thin parts sit deep). Grip pieces by the head or widest upper part so "holding"
   stays clearly distinguishable from "closed empty".
+
+## For the arm's owner: screws (not needed for printing)
+| for | screws |
+|---|---|
+| fingers to gripper | the stock M2×14 bolts |
+| mount to the gripper servo | 4 × M2.5 self-tapping, 6 mm (holes in the servo are 4 mm deep) |
+| clamp to mount (optional) | 4 × M3 × 16 + nuts |
+| camera to mount | 2 × M3 × 6 (max 3 mm into the camera), 1 × ¼"-20 × 3/8" from below (don't go longer) |
 
 ## Files
 | path | what |

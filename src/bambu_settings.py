@@ -21,7 +21,8 @@ def fix(m):
     settings = next(v for k, v in SETTINGS.items() if name.startswith(k))
     extra = "".join(f'    <metadata key="{k}" value="{v}"/>\n' for k, v in COMMON + settings)
     o = o.replace('<metadata key="extruder" value="1"/>\n', '<metadata key="extruder" value="1"/>\n' + extra, 1)
-    parts = re.findall(r'<part id="\d+" subtype="normal_part">.*?</part>', o, re.S)
+    parts = re.findall(r'<part id="\d+" subtype="normal_part"[^>]*>.*?</part>', o, re.S)
+    assert len(parts) == (2 if "finger" in name else 1), (name, len(parts))
     if len(parts) == 2:                                   # fingers: the second part is the tip band
         body, band = parts
         b = re.sub(r'(<metadata key="name" value=")[^"]*"', r'\1body (filament 1: dark)"', body, count=1)
@@ -38,4 +39,6 @@ open(p, "w").write(re.sub(r'<object id="\d+".*?</object>', fix, s, flags=re.S))
 p = f"{sys.argv[1]}/Metadata/project_settings.config"
 c = json.load(open(p))
 c["curr_bed_type"] = "Textured PEI Plate"
+# one 0.4 nozzle on each side of the H2D; without this Bambu Studio's slicer stops with "No valid nozzle found"
+c["extruder_nozzle_stats"] = ["Standard#1", "Standard#1"]
 json.dump(c, open(p, "w"), indent=4)
