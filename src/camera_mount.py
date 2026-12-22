@@ -13,7 +13,7 @@ import sys, math
 import cadquery as cq
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "."
-HW, ZT, ZB = 14.25 + 0.3, 35.25, -11.25 - 0.25            # servo half width, top face, bottom (with clearance)
+HW, ZT, ZB = 14.25 + 0.5, 35.25, -11.25 - 0.25            # servo half width, top face, bottom (with clearance)
 X0, X1 = 5.0, 36.0                                       # clamp length; the gripper's front plate starts past x = 36
 WALL, TOP_T = 3.0, 4.0
 OW = HW + WALL                                           # outer half width of the clamp
@@ -49,6 +49,14 @@ def prism(pts, y0, y1):
 
 
 y = FRONT[1]
+SLOT = 4.0                                               # travel of the slotted holes
+
+
+def tripod_slot(start, dia, length):
+    """A slot along the camera's depth direction, cut from `start` away from the camera's underside."""
+    p = cq.Plane(origin=start, xDir=d, normal=(-u[0], 0, -u[2]))
+    return cq.Workplane(p).slot2D(SLOT + dia, dia).extrude(length)
+
 
 # --- base: flat on the servo, with a bolt tab at each corner for the optional clamp ---
 def tabs(z0, z1):
@@ -85,7 +93,7 @@ TAB_UP, TAB, TRIPOD = -H / 2 - .3, 4.7, 10.0              # top of the tab, thic
 tab = prism([at(2.0, TAB_UP), at(2.0, TAB_UP - TAB), at(D + PLATE_T - 1, TAB_UP - TAB), at(D + PLATE_T + 4, -4.0),
              at(D, -4.0), at(D, TAB_UP)], y - 9, y + 9)
 x, z = at(TRIPOD, TAB_UP)
-top = top.union(tab).cut(cyl(3.4, 30, (x + 8 * u[0], y, z + 8 * u[2]), (-u[0], 0, -u[2])))
+top = top.union(tab).cut(tripod_slot((x + 8 * u[0], y, z + 8 * u[2]), 6.8, 30))
 
 # --- cuts (after all unions, so nothing fills them in again) ---
 top = top.cut(prism([at(-2, H / 2 + .3), at(D, H / 2 + .3), at(D, -H / 2 - .3), at(-2, -H / 2 - .3)], y - 51, y + 51))
@@ -93,9 +101,9 @@ for off in (-22.5, 22.5):                                # camera screws, heads 
     x, z = at(D, 0)
     top = top.cut(cyl(1.7, 30, (x + 8 * d[0], y + off, z + 8 * d[2]), (-d[0], 0, -d[2])))
     top = top.cut(cyl(3.3, 40, (x - SEAT * d[0], y + off, z - SEAT * d[2]), (-d[0], 0, -d[2])))
-for hx, hy in HOLES:                                     # servo screws: 3 mm under the head
-    top = top.cut(cyl(1.4, 10, (hx, hy, ZT - 2), (0, 0, 1)))
-    top = top.cut(cyl(2.7, 60, (hx, hy, ZT + 3), (0, 0, 1)))
+for hx, hy in HOLES:                                     # servo screws: 3 mm under the head; slots forgive +-2 mm in x
+    for z_, dia, h in ((ZT - 2, 2.8, 10), (ZT + 3, 5.4, 60)):
+        top = top.cut(cq.Workplane("XY").workplane(offset=z_).center(hx, hy).slot2D(SLOT + dia, dia).extrude(h))
 
 # weight: windows through the wedge (leaving a middle web) and through the camera plate between its screws
 from_side = [(9.0, 43.5), (19.5, 43.5), (7.5, 55.0)]
@@ -112,7 +120,7 @@ for cx, cy in CLAMP:
     top, u_ = top.cut(hole), u_.cut(hole)
 # channel for the tripod screw's head and hex key, coming from below and behind
 x, z = at(TRIPOD, TAB_UP - TAB)
-top = top.cut(cyl(5.5, 60, (x, y, z), (-u[0], 0, -u[2])))
+top = top.cut(tripod_slot((x, y, z), 11.0, 60))
 cq.exporters.export(top, f"{OUT}/camera_mount.stl", tolerance=0.02)
 cq.exporters.export(u_, f"{OUT}/camera_mount_clamp.stl", tolerance=0.02)
 for n, s in (("mount", top), ("clamp", u_)):

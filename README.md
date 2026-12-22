@@ -76,6 +76,16 @@ Software after mounting:
 | clamp to mount (optional) | 4 × M3 × 16 + nuts |
 | camera to mount | 2 × M3 × 6 (max 3 mm into the camera), 1 × ¼"-20 × 3/8" from below (don't go longer) |
 
+## If something doesn't fit
+| problem | fallback |
+|---|---|
+| mount screws don't line up (holes are slotted, ±2 mm) | bolt on the clamp instead |
+| no bolts or clamp doesn't hold | 2.5 mm zip ties through the side-tab holes, round under the servo |
+| clamp is loose on the servo sideways | a layer of tape inside its walls |
+| camera holes or tripod screw don't work | rubber bands or a zip tie round camera and mount |
+| tripod tab presses on the camera | cut the tab off; the two M3 screws are enough |
+| new fingers don't fit the gripper | put the stock fingers back |
+
 ## Files
 | path | what |
 |---|---|
