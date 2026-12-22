@@ -13,11 +13,12 @@ import sys, math
 import cadquery as cq
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "."
-HW, ZT, ZB = 14.25 + 0.2, 35.25, -11.25 - 0.2            # servo half width, top face, bottom (with clearance)
+HW, ZT, ZB = 14.25 + 0.3, 35.25, -11.25 - 0.25            # servo half width, top face, bottom (with clearance)
 X0, X1 = 5.0, 36.0                                       # clamp length; the gripper's front plate starts past x = 36
 WALL, TOP_T = 3.0, 4.0
 OW = HW + WALL                                           # outer half width of the clamp
 EAR, TAB_T, CLAMP_T, BOTTOM_T = 10.0, 5.0, 6.0, 4.0   # bolt tabs: width, mount's, clamp's; clamp bottom
+PULL = 0.8                                               # gap between the bolt tabs, so the bolts pull the clamp snug
 HOLES = [(x, y) for x in (14.0, 26.0) for y in (-8.0, 8.0)]          # servo top face
 CLAMP = [(x, s * (HW + WALL + 5.0)) for x in (11.0, 30.0) for s in (-1, 1)]
 TILT, FRONT = 27.0, (25.0, -27.5, 65.0)                   # camera pitch down; centre of the camera's front face
@@ -102,8 +103,8 @@ for a, b in ((y + 18.0, 20.0), (y - 14.0, y + 14.0)):
     top = top.cut(prism(from_side, a, b))
 top = top.cut(prism([at(D - 1, 5.5), at(D + PLATE_T + 1, 5.5), at(D + PLATE_T + 1, -5.5), at(D - 1, -5.5)], y - 14, y + 14))
 # --- optional clamp: bottom, two walls, tabs under the mount's ---
-u_ = box(X0, X1, -OW, OW, ZB - BOTTOM_T, ZT - .15).cut(box(X0 - 1, X1 + 1, -HW, HW, ZB, ZT))
-u_ = u_.union(tabs(ZT - .15 - CLAMP_T, ZT - .15)).cut(box(X0 - 1, X1 + 1, -HW, HW, ZB, ZT))
+u_ = box(X0, X1, -OW, OW, ZB - BOTTOM_T, ZT - PULL).cut(box(X0 - 1, X1 + 1, -HW, HW, ZB, ZT))
+u_ = u_.union(tabs(ZT - PULL - CLAMP_T, ZT - PULL)).cut(box(X0 - 1, X1 + 1, -HW, HW, ZB, ZT))
 u_ = u_.cut(box(X0 - 8, 15.0, -OW - 1, -HW + .1, 2.0, 26.0)).cut(box(X0 - 8, 15.0, HW - .1, OW + .1, 2.0, 26.0))
 u_ = u_.cut(box(16.0, 25.0, -HW + 6, HW - 6, ZB - 20, ZB + 1))
 for cx, cy in CLAMP:

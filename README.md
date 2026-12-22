@@ -1,41 +1,42 @@
-# Chess fingers for the WidowX 250 gripper
+# Chess fingers and camera mount for the WidowX 250
 
-3D-printable gripper fingers for the Interbotix / Trossen **WidowX 250** robot arm, made for picking up chess
-pieces.
+3D-printable parts for a Trossen / Interbotix **WidowX 250** arm that plays chess: two finger designs and a wrist mount
+for the Intel RealSense D415.
 
-<img src="images/plate.png" width="300" align="right">
+<img src="images/plate.png" width="360" align="right">
 
-## Printing it: quick start (Bambu H2D, ~2 h, ~45 g)
+## Printing it (Bambu H2D, 0.4 nozzle, about 6 h 20 min, 145 g)
 
-1. Download **[`print_plate.3mf`](print_plate.3mf)** and open it in Bambu Studio.
-   - It holds 4 fingers: 2 + 2 spares. They're small and the same part, so no need to delete any.
-   - If asked whether to load the project's settings or presets, either answer is fine: the file has no
-     printer preset of its own. Use your usual H2D 0.4 nozzle / 0.16 mm profile.
-2. Load **two colours of the same material**, e.g. PLA Basic **black** (filament 1) + PLA Basic **orange** or
-   any bright colour (filament 2). PLA and PETG don't bond, so don't mix the two.
-3. Slice and print. Everything below is already set in the file:
-   - the 8 mm tip bands are on filament 2,
-   - per-object settings: 5 walls, 40 % gyroid infill, 0.16 mm layers, 5 mm brim, no supports,
-   - the flat, grooved gripping face lies on the plate.
-4. Peel off the brim. That's it. No supports, inserts or post-processing. Nothing needs to be included when
-   sending them: the arm's own M2 bolts are reused.
+Download **[`print_plate.3mf`](print_plate.3mf)** and open it in Bambu Studio. **One plate has everything:**
 
-Fallbacks:
-- If the tip bands come in as separate objects or on the wrong filament: right-click each small tip part →
-  *Change filament* → 2.
-- For a single colour, just print it all in one filament.
-- If you'd rather start from scratch: the STLs in [`stl/`](stl/) are already in print orientation. Import
-  `chess_finger_body.stl` + `chess_finger_tipband.stl` together and answer "Yes" to *load as a single object
-  with multiple parts*. `chess_finger_onepiece.stl` is the single-colour version.
-- Material: any PLA works (tip flex ~0.25 mm). PETG, PLA-CF and PETG-CF are fine too. Don't use TPU or silk PLA.
+| parts | count |
+|---|---|
+| V-groove fingers | 4 (2 + 2 spares) |
+| lip fingers (stand upright) | 4 (2 + 2 spares) |
+| camera mount | 1 |
+| camera mount clamp (only needed if the mount's screws don't work out) | 1 |
 
-> Checked by slicing `print_plate.3mf` with OrcaSlicer 2.5.4 using Bambu's H2D 0.4 / 0.16 mm Standard /
-> PLA Basic profiles: both filaments used, no supports, brim present, 1 h 53 min, 40 g + 4 g.
-> It hasn't been opened in Bambu Studio itself yet. If it misbehaves there, use the STL fallback above.
+- **Filament:** two spools of **PLA Basic**: any dark colour as filament 1, a bright one as filament 2 (only the
+  fingertips, about 9 g). The file says black and orange.
+- **Build plate:** textured PEI (already selected). PLA on the H2D: leave the front door or top cover open, as Bambu
+  advises.
+- **Check before printing:** H2D 0.4 nozzle, 0.16 mm layers, textured plate, two colours. Supports should appear only
+  under the camera mount and clamp, and there should be a brim everywhere. If Bambu Studio only imports the geometry and
+  drops the settings, say so before printing; don't print it with default settings.
+- **After printing:** remove brims and supports. If an M2 bolt is tight in a finger hole, run a 2.4 mm drill through.
 
----
+> Sliced without errors with OrcaSlicer 2.5.4 and Bambu's H2D PLA Basic profiles. Not yet opened in Bambu Studio, and
+> the camera mount, clamp and lip fingers have never been printed or test-fitted.
 
-## Design
+## Hardware needed
+| for | screws |
+|---|---|
+| fingers to gripper | the stock M2×14 bolts |
+| mount to the gripper servo | 4 × M2.5 self-tapping, 6 mm (holes in the servo are 4 mm deep) |
+| clamp to mount (optional) | 4 × M3 × 16 + nuts |
+| camera to mount | 2 × M3 × 6 (max 3 mm into the camera), 1 × ¼"-20 × 3/8" from below (don't go longer) |
+
+## V-groove fingers: Design
 
 ![grasp](images/scene.png)
 
@@ -100,8 +101,7 @@ not redistributed here) from their docs into `trossen/`.
 
 ## Lip fingers (experimental, not printed yet)
 `src/lip_finger.py` → `stl/lip_finger_*.stl`. The piece rests on a 10 mm notched lip under its collar; the knight is
-pinched at the head by the lip ends. Print on its side (as exported), with supports under the blade: the layers then
-run along the lips. Piece sizes were estimated from photos (±2 mm). Face-to-face openings (mm), from the CAD stock
+pinched at the head by the lip ends. The plate prints them standing on their tips, so the lips are flat on the bed (strongest, no supports). Piece sizes were estimated from photos (±2 mm). Face-to-face openings (mm), from the CAD stock
 closed gap of 12 mm, which still needs a ruler check:
 
 | piece | tip height above board | close to | open to |
@@ -112,3 +112,9 @@ closed gap of 12 mm, which still needs a ruler check:
 | queen | 41 | 28 | 45 |
 | king | 42 | 30 | 47 |
 | knight (close across the head's thickness) | 47 | 31 | 41 |
+
+## Camera mount
+`src/camera_mount.py` → `stl/camera_mount.stl`, `stl/camera_mount_clamp.stl`. The D415 sits upright (USB-C to the
+arm's right-hand side, -y) behind the fingers, pitched 27° down. Screw the mount to the gripper servo first, then attach
+the camera. The extrinsics change, so recalibrate.
+

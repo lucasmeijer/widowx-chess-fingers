@@ -1,7 +1,7 @@
 # Notes for coding agents
 
 The human's goal is usually just **"print these"**. In that case: open `print_plate.3mf` in Bambu Studio,
-load two colours of the same material (filament 1 dark, filament 2 bright), slice and print. Don't
+load PLA Basic in two colours (filament 1 dark, filament 2 bright), slice and print. Don't
 regenerate anything. The README's quick start has the fallbacks.
 
 ## Invariants: do not change
@@ -16,21 +16,17 @@ regenerate anything. The README's quick start has the fallbacks.
   needed. Keep any new feature at ≤ 45° overhang.
 
 ## Pipeline
-1. `python src/chess_finger.py stl` → `stl/chess_finger_{body,tipband,onepiece}.stl` (print orientation).
-   Deps: `cadquery trimesh manifold3d numpy`. The first run downloads Trossen's CAD into `trossen/`
-   (gitignored; their server needs a browser-like User-Agent, which the script sends).
-   Tunables at the top: `X_TIP` (length), `W` (tip width), `V_HALF`/`V_DEPTH` (groove), `BAND` (tip
-   band height).
-2. `cd src && python make_3mf.py 4` → `print_plate_plain.3mf`, a plain core-spec 3MF with 4 objects × 2
-   parts and no settings.
-3. Open or re-export it with Bambu Studio / OrcaSlicer (CLI:
-   `orca-slicer --export-3mf out.3mf --outputdir o print_plate_plain.3mf`) to get the Bambu project
-   format. Unzip it, **delete `Metadata/project_settings.config`** (otherwise it carries an empty
-   printer preset), run `python src/bambu_settings.py <dir>` (part names, tip band → filament 2,
-   per-object walls/infill/brim), and zip it back as `print_plate.3mf`.
-4. Verify by slicing headless with flattened Bambu H2D presets (Orca's CLI can't resolve `inherits`, so
-   merge the inheritance chain from `resources/profiles/BBL/{machine,process,filament}` into standalone
-   JSONs first). Expected: both T0/T1 used, 0 support features, brim present, ~1 h 55 min for 4 fingers.
+1. `python src/chess_finger.py stl`, `python src/lip_finger.py stl`, `python src/camera_mount.py stl`.
+   Deps: `cadquery trimesh manifold3d numpy`. The first run downloads Trossen's CAD into `trossen/` (gitignored).
+2. `cd src && python make_plate.py` → `print_plate_plain.3mf`: all parts placed in print orientation, no settings.
+3. Flatten Bambu's H2D 0.4 machine, 0.16 mm process and two PLA Basic filament presets (Orca's CLI can't resolve
+   `inherits`/`include`; colours in the filament files; `wipe_tower_x` 40, `wipe_tower_y` 230), then
+   `orca-slicer --load-settings "m.json;p.json" --load-filaments "f1.json;f2.json" --arrange 0 --export-3mf plate.3mf`.
+4. Unzip, run `python src/bambu_settings.py <dir>` (part names, tip band → filament 2, per-object settings, textured
+   plate), zip back as `print_plate.3mf`. **Keep `Metadata/project_settings.config`**: without it Orca moves objects and
+   reports G-code conflicts.
+5. Verify: `orca-slicer --arrange 0 --slice 0 print_plate.3mf` → "Success", 581 layers, ~6 h 20 min, ~145 g, support only
+   on the two camera-mount parts.
 
 ## Sanity checks after any geometry change
 - All three STLs watertight. The body + band volumes sum to the one-piece volume.
