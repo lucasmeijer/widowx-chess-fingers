@@ -1,12 +1,12 @@
 """D415 wrist mount for the WidowX 250 gripper (not test-fitted).
 
 Frame = the arm's gripper_link (mm): +x towards the fingertips, +y closing axis, +z up.
-Two parts: `camera_mount` (camera bracket + cable guide + upper clamp) and `camera_mount_strap`, which together wrap
-all the way round the gripper servo (XL430, 28.5 x 46.5 mm section). Hold it either way or both:
-- 4 x M2.5 x 6 self-tapping into the holes on the servo's top face (16 x 12 mm, 4 mm deep),
-- 4 x M3 x 16 + nuts through the clamp ears and the strap.
-The camera is mounted upside down (USB-C towards +y) with 2 x M3 x 6, 45 mm apart. Windows in both clamp walls leave
-the servo's cable sockets free.
+Two parts:
+- `camera_mount`: camera bracket on a flat base. Screws on by itself: 4 x M2.5 x 6 self-tapping into the holes on the top
+  face of the gripper servo (XL430: 16 x 12 mm, 4 mm deep).
+- `camera_mount_clamp` (OPTIONAL, if those screws don't work out): a U that goes under the servo and up both sides,
+  bolted to the four side tabs of the mount with 4 x M3 x 16 + nuts. Windows leave the servo's cable sockets free.
+The camera is mounted upside down (USB-C towards +y) with 2 x M3 x 6, 45 mm apart.
 """
 import sys, math
 import cadquery as cq
@@ -16,7 +16,7 @@ HW, ZT, ZB = 14.25 + 0.2, 35.25, -11.25 - 0.2            # servo half width, top
 X0, X1 = 5.0, 36.0                                       # clamp length; the gripper's front plate starts past x = 36
 WALL, TOP_T = 3.0, 4.0
 OW = HW + WALL                                           # outer half width of the clamp
-EAR, EAR_T, STRAP_T = 10.0, 5.0, 4.0
+EAR, TAB_T, CLAMP_T, BOTTOM_T = 10.0, 5.0, 6.0, 4.0   # bolt tabs: width, mount's, clamp's; clamp bottom
 HOLES = [(x, y) for x in (14.0, 26.0) for y in (-8.0, 8.0)]          # servo top face
 CLAMP = [(x, s * (HW + WALL + 5.0)) for x in (11.0, 30.0) for s in (-1, 1)]
 TILT, FRONT = 27.0, (25.0, 27.5, 65.0)                   # camera pitch down; centre of the camera's front face
@@ -48,12 +48,18 @@ def prism(pts, y0, y1):
 
 y = FRONT[1]
 
-# --- clamp: top, two walls, ears ---
-top = box(X0, X1, -OW, OW, ZB, ZT + TOP_T).cut(box(X0 - 1, X1 + 1, -HW, HW, ZB - 1, ZT))
-for s in (-1, 1):
-    a, b = sorted((s * (OW - 1), s * (OW + EAR)))
-    for cx in (11.0, 30.0):
-        top = top.union(box(cx - 4.5, cx + 4.5, a, b, ZB, ZB + EAR_T))
+# --- base: flat on the servo, with a bolt tab at each corner for the optional clamp ---
+def tabs(z0, z1):
+    out = None
+    for s_ in (-1, 1):
+        a, b = sorted((s_ * (OW - 1), s_ * (OW + EAR)))
+        for cx in (11.0, 30.0):
+            t_ = box(cx - 4.5, cx + 4.5, a, b, z0, z1)
+            out = t_ if out is None else out.union(t_)
+    return out
+
+
+top = box(X0, X1, -OW, OW, ZT, ZT + TOP_T).union(tabs(ZT, ZT + TAB_T))
 
 # --- camera bracket: a thick plate behind the camera on a solid wedge as wide as the plate ---
 plate = prism([at(D, PLATE_H / 2), at(D + PLATE_T, PLATE_H / 2), at(D + PLATE_T, -PLATE_H / 2), at(D, -PLATE_H / 2)],
@@ -72,28 +78,8 @@ wedge = cq.Workplane().add(cq.Solid.makeLoft([cq.Wire.makePolygon(foot, close=Tr
                                               cq.Wire.makePolygon(head, close=True)], ruled=True))
 top = top.union(wedge).union(plate)
 
-# --- cable guide: the stiff USB-C cable leaves the socket sideways, makes one 90-degree bend and is tied down here,
-# heading straight back towards the elbow (-x). The guide sits on a stalk from the end of the camera plate.
-PLUG_END, BEND = 93.5, 24.0                              # where the plug's stiff part ends (y), radius of the bend
-CABLE = (11.0, 72.0)                                     # x, z of the socket
-GUIDE = (CABLE[0] - BEND, PLUG_END + BEND, CABLE[1])     # the cable's centre in the guide
-gx, gy, gz = GUIDE
-yp = y + PLATE_W / 2 - 1.0
-root = [cq.Vector(x, yp, z) for x, z in (at(D + .5, -8), at(D + PLATE_T, -8), at(D + PLATE_T, 8), at(D + .5, 8))]
-tip = [cq.Vector(x, gy - 4.0, z) for x, z in ((gx + 6, gz - 12), (gx - 6, gz - 12), (gx - 6, gz - 3), (gx + 6, gz - 3))]
-stalk = cq.Workplane().add(cq.Solid.makeLoft([cq.Wire.makePolygon(root, close=True),
-                                              cq.Wire.makePolygon(tip, close=True)], ruled=True))
-block = box(gx - 6, gx + 6, gy - 5.5, gy + 5.5, gz - 12, gz + 2)
-top = top.union(stalk).union(block)
-
 # --- cuts (after all unions, so nothing fills them in again) ---
-top = top.cut(box(X0 - 8, X1, -HW, HW, ZB, ZT))                                   # the servo itself
-top = top.cut(box(X0 - 8, 15.0, -OW - 1, -HW + .1, 2.0, 26.0))                    # windows for the servo cables
-top = top.cut(box(X0 - 8, 15.0, HW - .1, OW + .1, 2.0, 26.0))
 top = top.cut(prism([at(-2, H / 2 + .3), at(D, H / 2 + .3), at(D, -H / 2 - .3), at(-2, -H / 2 - .3)], y - 51, y + 51))
-top = top.cut(box(gx - 8, gx + 8, gy - 3.25, gy + 3.25, gz - 3.2, gz + 10))       # cable groove, along x
-for side in (-1, 1):
-    top = top.cut(box(gx - 2, gx + 2, gy + side * 4.0 - .9, gy + side * 4.0 + .9, gz - 20, gz + 10))      # zip tie
 for off in (-22.5, 22.5):                                # camera screws, heads sunk from behind
     x, z = at(D, 0)
     top = top.cut(cyl(1.7, 30, (x + 8 * d[0], y + off, z + 8 * d[2]), (-d[0], 0, -d[2])))
@@ -107,16 +93,16 @@ from_side = [(9.0, 43.5), (19.5, 43.5), (7.5, 55.0)]
 for a, b in ((-20.0, y - 18.0), (y - 14.0, y + 14.0)):
     top = top.cut(prism(from_side, a, b))
 top = top.cut(prism([at(D - 1, 5.5), at(D + PLATE_T + 1, 5.5), at(D + PLATE_T + 1, -5.5), at(D - 1, -5.5)], y - 14, y + 14))
-strap = box(X0, X1, -OW, OW, ZB - STRAP_T, ZB - 0.4)
-for cx in (11.0, 30.0):
-    strap = strap.union(box(cx - 4.5, cx + 4.5, -OW - EAR, OW + EAR, ZB - STRAP_T, ZB - 0.4))
-strap = strap.cut(box(16.0, 25.0, -OW + 6, OW - 6, ZB - 20, ZB))
+# --- optional clamp: bottom, two walls, tabs under the mount's ---
+u_ = box(X0, X1, -OW, OW, ZB - BOTTOM_T, ZT - .15).cut(box(X0 - 1, X1 + 1, -HW, HW, ZB, ZT))
+u_ = u_.union(tabs(ZT - .15 - CLAMP_T, ZT - .15)).cut(box(X0 - 1, X1 + 1, -HW, HW, ZB, ZT))
+u_ = u_.cut(box(X0 - 8, 15.0, -OW - 1, -HW + .1, 2.0, 26.0)).cut(box(X0 - 8, 15.0, HW - .1, OW + .1, 2.0, 26.0))
+u_ = u_.cut(box(16.0, 25.0, -HW + 6, HW - 6, ZB - 20, ZB + 1))
 for cx, cy in CLAMP:
-    hole = cyl(1.7, 40, (cx, cy, ZB - 20), (0, 0, 1))
-    top, strap = top.cut(hole), strap.cut(hole)
-    top = top.cut(cyl(3.4, 14, (cx, cy, ZB + EAR_T - .1), (0, 0, 1)))             # room for the nut and a spanner
+    hole = cyl(1.7, 30, (cx, cy, ZT - 15), (0, 0, 1))
+    top, u_ = top.cut(hole), u_.cut(hole)
 cq.exporters.export(top, f"{OUT}/camera_mount.stl", tolerance=0.02)
-cq.exporters.export(strap, f"{OUT}/camera_mount_strap.stl", tolerance=0.02)
-for n, s in (("mount", top), ("strap", strap)):
+cq.exporters.export(u_, f"{OUT}/camera_mount_clamp.stl", tolerance=0.02)
+for n, s in (("mount", top), ("clamp", u_)):
     print(n, "solids", len(s.solids().vals()), "valid", s.val().isValid(),
           "volume %.0f cm3" % (s.val().Volume() / 1000))
