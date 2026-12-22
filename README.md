@@ -85,19 +85,15 @@ Software after mounting:
 ## Files
 | path | what |
 |---|---|
-| `print_plate.3mf` | ready-to-print plate (4 fingers, two colours, settings embedded) |
-| `stl/` | the part in print orientation: body, tip band, one-piece |
-| `src/chess_finger.py` | parametric generator (CadQuery). Edit the constants at the top |
-| `src/make_3mf.py`, `src/bambu_settings.py` | build the plate file (see `AGENTS.md`) |
+| `print_plate.3mf` | ready-to-print H2D plate with everything, settings embedded |
+| `stl/` | each part; the V-groove fingers are already in print orientation, the plate script turns the others |
+| `src/chess_finger.py`, `src/lip_finger.py`, `src/camera_mount.py` | parametric generators (CadQuery) |
+| `src/make_plate.py`, `src/bambu_settings.py` | build the plate file (see `AGENTS.md`) |
 | `AGENTS.md` | notes for a coding agent asked to modify or re-slice this |
 
 ## Regenerating
-```
-pip install cadquery trimesh manifold3d numpy
-python src/chess_finger.py stl
-```
-On first run the generator downloads Trossen's `Finger_Carriage.zip` (the official mounting interface,
-not redistributed here) from their docs into `trossen/`.
+See `AGENTS.md`. On first run the finger generators download Trossen's `Finger_Carriage.zip` (the official mounting
+interface, not redistributed here) from their docs into `trossen/`.
 
 ## Lip fingers (experimental, not printed yet)
 `src/lip_finger.py` → `stl/lip_finger_*.stl`. The piece rests on a 10 mm notched lip under its collar; the knight is
@@ -114,7 +110,7 @@ closed gap of 12 mm, which still needs a ruler check:
 | knight (close across the head's thickness) | 47 | 31 | 41 |
 
 ## Camera mount
-`src/camera_mount.py` → `stl/camera_mount.stl`, `stl/camera_mount_clamp.stl`. The D415 sits upright (USB-C to the
-arm's right-hand side, -y) behind the fingers, pitched 27° down. Screw the mount to the gripper servo first, then attach
+`src/camera_mount.py` → `stl/camera_mount.stl`, `stl/camera_mount_clamp.stl`. The D415 sits upright (USB-C towards
+-y in the gripper frame) behind the fingers, pitched 27° down. Screw the mount to the gripper servo first, then attach
 the camera. The extrinsics change, so recalibrate.
 
