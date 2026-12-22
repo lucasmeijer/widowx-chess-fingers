@@ -46,6 +46,54 @@ for off in (-22.5, 22.5):
                                                           cq.Vector(-d[0], 0, -d[2]))))
     top = top.cut(cq.Workplane().add(cq.Solid.makeCylinder(3.2, 40, cq.Vector(x - PLATE_T * d[0], y + off, z - PLATE_T * d[2]),
                                                           cq.Vector(-d[0], 0, -d[2]))))
+# USB-C cable guide. The socket is in the end of the camera (see PORT), pointing sideways. The cable is stiff,
+# so the tray holds the plug, bends the cable once and ties it down pointing back up the arm.
+# Tray coordinates: (b, s) = mm behind the camera's front face, mm from the camera's centre towards the socket end.
+PORT = (15.7, 36.0)                                      # Intel's D415 model
+BOOT, BEND, TAIL = 30.0, 26.0, 22.0                      # plug + boot length (MEASURE), bend radius, straight after
+INNER, SIDE = 13.0, 2.0
+
+
+def cable_path():
+    b0, s0 = PORT
+    pts = [(b0, 52.5), (b0, s0 + BOOT)]
+    for i in range(1, 16):
+        a = math.pi / 2 * i / 15
+        pts.append((b0 + BEND * (1 - math.cos(a)), s0 + BOOT + BEND * math.sin(a)))
+    pts.append((b0 + BEND + TAIL, s0 + BOOT + BEND))
+    return pts
+
+
+def offset(pts, o):
+    out = []
+    for i, p in enumerate(pts):
+        a, c = pts[max(i - 1, 0)], pts[min(i + 1, len(pts) - 1)]
+        tx, ty = c[0] - a[0], c[1] - a[1]
+        n = math.hypot(tx, ty)
+        out.append((p[0] - ty / n * o, p[1] + tx / n * o))
+    return out
+
+
+ox, oz = at(0, 0)
+plane = cq.Plane(origin=(ox, y, oz), xDir=(-d[0], 0, -d[2]), normal=u)      # local x = behind, local y = towards socket
+
+
+def band(o0, o1, up0, up1):
+    p = cable_path()
+    return cq.Workplane(plane).workplane(offset=up0).polyline(offset(p, o0) + offset(p, o1)[::-1]).close().extrude(up1 - up0)
+
+
+half = INNER / 2
+tray = band(-half - SIDE, half + SIDE, -7, -4)
+tray = tray.union(band(half, half + SIDE, -4.1, 4)).union(band(-half - SIDE, -half, -4.1, 4))
+beam = cq.Workplane(plane).workplane(offset=-10).center((D + 26) / 2, 41).rect(26 - D, 30).extrude(6)
+tray = tray.union(beam)
+for b, sy, along_s in ((PORT[0], 60.0, True), (PORT[0] + BEND + 12, PORT[1] + BOOT + BEND, False)):   # zip ties
+    for side in (-1, 1):
+        c = (b + side * (half - 1), sy) if along_s else (b, sy + side * (half - 1))
+        size = (1.8, 3.4) if along_s else (3.4, 1.8)
+        tray = tray.cut(cq.Workplane(plane).workplane(offset=-12).center(*c).rect(*size).extrude(20))
+top = top.union(tray)
 strap = box(X0, X1, -HW - 10, HW + 10, ZB - 5, ZB - 0.3)
 for sx in (13, 30):
     for sy in (-1, 1):
