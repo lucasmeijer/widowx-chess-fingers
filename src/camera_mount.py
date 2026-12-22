@@ -6,7 +6,8 @@ Two parts:
   face of the gripper servo (XL430: 16 x 12 mm, 4 mm deep).
 - `camera_mount_clamp` (OPTIONAL, if those screws don't work out): a U that goes under the servo and up both sides,
   bolted to the four side tabs of the mount with 4 x M3 x 16 + nuts. Windows leave the servo's cable sockets free.
-The camera is mounted upside down (USB-C towards +y) with 2 x M3 x 6, 45 mm apart.
+The camera is mounted upside down (USB-C towards +y) with 2 x M3 x 6, 45 mm apart, and one 1/4"-20 x 3/8" screw in its
+tripod thread (which then faces up).
 """
 import sys, math
 import cadquery as cq
@@ -77,6 +78,13 @@ head = [head[1], head[0], head[3], head[2]]
 wedge = cq.Workplane().add(cq.Solid.makeLoft([cq.Wire.makePolygon(foot, close=True),
                                               cq.Wire.makePolygon(head, close=True)], ruled=True))
 top = top.union(wedge).union(plate)
+
+# --- tripod tab: over the camera's bottom (which faces up), one 1/4"-20 x 3/8" screw into the tripod thread ---
+TAB_UP, TAB, TRIPOD = H / 2 + .3, 4.7, 10.0               # underside, thickness, thread centre behind the front face
+tab = prism([at(2.0, TAB_UP), at(2.0, TAB_UP + TAB), at(D + PLATE_T - 1, TAB_UP + TAB), at(D + PLATE_T + 4, 4.0),
+             at(D, 4.0), at(D, TAB_UP)], y - 9, y + 9)
+x, z = at(TRIPOD, TAB_UP)
+top = top.union(tab).cut(cyl(3.4, 30, (x - 8 * u[0], y, z - 8 * u[2]), u))
 
 # --- cuts (after all unions, so nothing fills them in again) ---
 top = top.cut(prism([at(-2, H / 2 + .3), at(D, H / 2 + .3), at(D, -H / 2 - .3), at(-2, -H / 2 - .3)], y - 51, y + 51))
