@@ -35,10 +35,11 @@ def prism(pts, y0, y1):
 y = FRONT[1]
 plate = prism([at(D, PLATE_H / 2), at(D + PLATE_T, PLATE_H / 2), at(D + PLATE_T, -PLATE_H / 2), at(D, -PLATE_H / 2)],
               y - PLATE_W / 2, y + PLATE_W / 2)
-web = prism([(X0, ZT + WALL - 1), (19, ZT + WALL - 1), at(D + 3, -10)], -HW - WALL + .6, HW + WALL - .6)
+web = prism([(X0, ZT + WALL - 1), (15, ZT + WALL - 1), at(D + 2.5, -9)], -HW - WALL + .6, HW + WALL - .6)
 ears = box(X0, X1, HW, HW + 10, ZB, ZB + 5).union(box(X0, X1, -HW - 10, -HW, ZB, ZB + 5))
 saddle = box(X0, X1, -HW - WALL, HW + WALL, ZB, ZT + WALL).cut(box(X0 - 1, X1 + 1, -HW, HW, ZB - 1, ZT))
 top = saddle.union(ears).union(web).union(plate)
+top = top.cut(prism([at(0, H / 2 + .3), at(D, H / 2 + .3), at(D, -H / 2 - .3), at(0, -H / 2 - .3)], y - 50, y + 50))   # camera clearance
 for off in (-22.5, 22.5):
     x, z = at(D, 0)
     top = top.cut(cq.Workplane().add(cq.Solid.makeCylinder(1.7, 30, cq.Vector(x + 8 * d[0], y + off, z + 8 * d[2]),
