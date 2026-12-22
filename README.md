@@ -97,3 +97,18 @@ python src/chess_finger.py stl
 ```
 On first run the generator downloads Trossen's `Finger_Carriage.zip` (the official mounting interface,
 not redistributed here) from their docs into `trossen/`.
+
+## Lip fingers (experimental, not printed yet)
+`src/lip_finger.py` → `stl/lip_finger_*.stl`. The piece rests on a 10 mm notched lip under its collar; the knight is
+pinched at the head by the lip ends. Print on its side (as exported), with supports under the blade: the layers then
+run along the lips. Piece sizes were estimated from photos (±2 mm). Face-to-face openings (mm), from the CAD stock
+closed gap of 12 mm, which still needs a ruler check:
+
+| piece | tip height above board | close to | open to |
+|---|---|---|---|
+| pawn | 23 | 29 | 41 |
+| rook | 28 | 32 | 42 |
+| bishop | 33 | 30 | 42 |
+| queen | 41 | 28 | 45 |
+| king | 42 | 30 | 47 |
+| knight (close across the head's thickness) | 47 | 31 | 41 |
